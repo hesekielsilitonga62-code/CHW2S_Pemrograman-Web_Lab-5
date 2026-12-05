@@ -3,7 +3,7 @@ import MovieSection from '../components/movie/MovieSection.jsx'
 import Notice from '../components/ui/Notice.jsx'
 import { ban } from '../data/banners.js'
 import { useMovies } from '../context/MoviesContext.jsx'
-import useTitle from '../hooks/useTitle.jsx'
+import useTitle from '../hooks/useTitle.js'
 
 export default function Beranda() {
   useTitle('')
