@@ -15,7 +15,6 @@ import Dashboard from './pages/Dashboard.jsx'
 import Profile from './pages/Profile.jsx'
 import Favorit from './pages/Favorit.jsx'
 import Tiket from './pages/Tiket.jsx'
-import AdminDashboard from './pages/AdminDashboard.jsx'
 import AboutUs from './pages/AboutUs.jsx'
 import ContactUs from './pages/ContactUs.jsx'
 import NotFound from './pages/NotFound.jsx'
@@ -38,7 +37,6 @@ export default function App() {
             <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />
             <Route path="/tiket/:id" element={<RequireAuth><Tiket /></RequireAuth>} />
             <Route path="/favorit" element={<Favorit />} />
-            <Route path="/admin" element={<RequireAuth adm><AdminDashboard /></RequireAuth>} />
             <Route path="/about" element={<AboutUs />} />
             <Route path="/contact" element={<ContactUs />} />
             <Route path="*" element={<NotFound />} />
