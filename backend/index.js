@@ -1,4 +1,4 @@
-import { createApp } from '../src/app.js'
+import { createApp } from './src/app.js'
 
 process.env.TZ ||= 'Asia/Jakarta'
 
