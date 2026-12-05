@@ -1,8 +1,12 @@
 -- =============================================================================
 
--- TIKETAN DATABASE 
+-- TIKETAN DATABASE SCHEMA & SEED DATA (PostgreSQL)
 
 -- =============================================================================
+
+
+
+-- 1. RESET SCHEMA (1 perintah untuk semua tabel)
 
 DROP TABLE IF EXISTS contact_messages, sessions, transaction_seats, transactions, showtimes, movies, users CASCADE;
 
@@ -202,23 +206,23 @@ INSERT INTO users (user_id, full_name, email, password, role, membership_tier, c
 
 
 
-INSERT INTO movies (movie_id, movie_slug, title, release_year, duration_minutes, genre_category, genre_detail, rating, producer, director, author, cast_list, synopsis, poster_path, status) VALUES
+INSERT INTO movies (movie_id, movie_slug, title, release_year, duration_minutes, genre_category, genre_detail, rating, producer, director, author, cast_list, synopsis, poster_path, status, trailer_url) VALUES
 
-(1, 'love911', 'Love 911', 2026, 120, 'Comedy', 'Comedy, Romance', 4.9, 'Baek Sun-hee, Son Seung-jin', 'Jeong Gi-hun', 'Jeong Gi-hun, Park Sang-min', 'Go Soo, Han Hyo-Joo', 'A firefighter who lost his wife in a tragic accident and a doctor facing a lawsuit heal each other''s emotional wounds.', 'assets/Love 911.png', 'now_showing'),
+(1, 'love911', 'Love 911', 2026, 120, 'Comedy', 'Comedy, Romance', 4.9, 'Baek Sun-hee, Son Seung-jin', 'Jeong Gi-hun', 'Jeong Gi-hun, Park Sang-min', 'Go Soo, Han Hyo-Joo', 'A firefighter who lost his wife in a tragic accident and a doctor facing a lawsuit heal each other''s emotional wounds.', 'assets/Love 911.png', 'now_showing', 'CbPLzdH7XcM'),
 
-(2, 'jujutsukaisen0', 'Jujutsu Kaisen 0', 2026, 105, 'Action', 'Action, Dark Fantasy', 4.4, 'Hiroaki Matsutani, Makoto Kimura, Toshihiro Maeda', 'Sunghoo Park', 'Gege Akutami (manga), Hiroshi Seko (screenplay)', 'Megumi Ogata, Kana Hanazawa, Yuichi Nakamura', 'Yuta Okkotsu is a nervous high school student haunted by his childhood friend Rika who became a powerful Curse.', 'assets/Jujutsu kaisen 0.png', 'now_showing'),
+(2, 'jujutsukaisen0', 'Jujutsu Kaisen 0', 2026, 105, 'Action', 'Action, Dark Fantasy', 4.4, 'Hiroaki Matsutani, Makoto Kimura, Toshihiro Maeda', 'Sunghoo Park', 'Gege Akutami (manga), Hiroshi Seko (screenplay)', 'Megumi Ogata, Kana Hanazawa, Yuichi Nakamura', 'Yuta Okkotsu is a nervous high school student haunted by his childhood friend Rika who became a powerful Curse.', 'assets/Jujutsu kaisen 0.png', 'now_showing', 'UPRqnFnnrr8'),
 
-(3, 'devilwearsprada', 'The Devil Wears Prada', 2026, 109, 'Drama', 'Comedy, Drama', 4.6, 'Wendy Finerman', 'David Frankel', 'Aline Brosh McKenna', 'Meryl Streep, Anne Hathaway, Emily Blunt, Stanley Tucci', 'Almost twenty years after the original film, Miranda Priestly returns to face Emily Charlton over influence and revenue.', 'assets/Devil wears prada.png', 'now_showing'),
+(3, 'devilwearsprada', 'The Devil Wears Prada', 2026, 109, 'Drama', 'Comedy, Drama', 4.6, 'Wendy Finerman', 'David Frankel', 'Aline Brosh McKenna', 'Meryl Streep, Anne Hathaway, Emily Blunt, Stanley Tucci', 'Almost twenty years after the original film, Miranda Priestly returns to face Emily Charlton over influence and revenue.', 'assets/Devil wears prada.png', 'now_showing', 'PMd1at7OwiE'),
 
-(4, 'avengers', 'Avengers : End Game', 2026, 181, 'Sci-Fi', 'Sci-Fi, Superhero', 4.9, 'Kevin Feige', 'Anthony Russo, Joe Russo', 'Christopher Markus, Stephen McFeely', 'Robert Downey Jr., Chris Evans, Mark Ruffalo, Chris Hemsworth, Scarlett Johansson', 'After the devastation caused by Thanos, the surviving Avengers assemble with a time-travel plan to restore the universe.', 'assets/Avangers.png', 'now_showing'),
+(4, 'avengers', 'Avengers : End Game', 2026, 181, 'Sci-Fi', 'Sci-Fi, Superhero', 4.9, 'Kevin Feige', 'Anthony Russo, Joe Russo', 'Christopher Markus, Stephen McFeely', 'Robert Downey Jr., Chris Evans, Mark Ruffalo, Chris Hemsworth, Scarlett Johansson', 'After the devastation caused by Thanos, the surviving Avengers assemble with a time-travel plan to restore the universe.', 'assets/Avangers.png', 'now_showing', 'TcMBFSGVi1c'),
 
-(5, 'kuasagelap', 'Kuasa Gelap', 2026, 120, 'Horror', 'Horror, Mystery', 4.7, 'Robert Ronny, Arvin Sutedja, Pandu Birantoro', 'Bobby Prasetyo', 'Robert Ronny, Andri Cahyadi', 'Lukman Sardi, Jerome Kurnia, Astrid Tiar, Lea Ciarachel, Freya JKT48', 'After a summoning ritual goes wrong, two priests face a terrifying possession far more serious than it first appears.', 'assets/kuasa gelap 1.png', 'upcoming'),
+(5, 'kuasagelap', 'Kuasa Gelap', 2026, 120, 'Horror', 'Horror, Mystery', 4.7, 'Robert Ronny, Arvin Sutedja, Pandu Birantoro', 'Bobby Prasetyo', 'Robert Ronny, Andri Cahyadi', 'Lukman Sardi, Jerome Kurnia, Astrid Tiar, Lea Ciarachel, Freya JKT48', 'After a summoning ritual goes wrong, two priests face a terrifying possession far more serious than it first appears.', 'assets/kuasa gelap 1.png', 'upcoming', 'sMkUS1wqr8Q'),
 
-(6, 'sore', 'Sore : Istri Dari Masa Depan', 2026, 119, 'Drama', 'Drama, Sci-Fi', 4.4, 'Suryana Paramita', 'Yandy Laurens', 'Yandy Laurens', 'Dion Wiyoko, Sheila Dara Aisha, Goran Bogdan', 'Jonathan meets Sore, a mysterious woman claiming to be his wife from the future with a mission to save his health.', 'assets/Sore.png', 'upcoming'),
+(6, 'sore', 'Sore : Istri Dari Masa Depan', 2026, 119, 'Drama', 'Drama, Sci-Fi', 4.4, 'Suryana Paramita', 'Yandy Laurens', 'Yandy Laurens', 'Dion Wiyoko, Sheila Dara Aisha, Goran Bogdan', 'Jonathan meets Sore, a mysterious woman claiming to be his wife from the future with a mission to save his health.', 'assets/Sore.png', 'upcoming', 'HiVzpboRpR0'),
 
-(7, 'mencuriradensaleh', 'Mencuri Raden Saleh', 2026, 154, 'Action', 'Action, Crime, Heist', 4.6, 'Cristian Imanuell', 'Angga Dwimas Sasongko', 'Angga Dwimas Sasongko, Husein M. Atmodjo', 'Iqbaal Ramadhan, Angga Yunanda, Rachel Amanda, Umay Shahab, Aghniny Haque, Ari Irham', 'A group of young friends assemble a team to steal a famous painting by Raden Saleh from the State Palace.', 'assets/mencuri raden saleh.png', 'upcoming'),
+(7, 'mencuriradensaleh', 'Mencuri Raden Saleh', 2026, 154, 'Action', 'Action, Crime, Heist', 4.6, 'Cristian Imanuell', 'Angga Dwimas Sasongko', 'Angga Dwimas Sasongko, Husein M. Atmodjo', 'Iqbaal Ramadhan, Angga Yunanda, Rachel Amanda, Umay Shahab, Aghniny Haque, Ari Irham', 'A group of young friends assemble a team to steal a famous painting by Raden Saleh from the State Palace.', 'assets/mencuri raden saleh.png', 'upcoming', 'DN3sRz_veBU'),
 
-(8, 'agaklaen', 'Agak Laen : Menyala Pantiku', 2026, 179, 'Comedy', 'Comedy, Mystery', 4.9, 'Dipa Andika, Ernest Prakasa', 'Muhadkly Acho', 'Muhadkly Acho', 'Boris Bokir, Indra Jegel, Oki Rengga, Bene Dion', 'Four detectives go undercover in a nursing home to find the fugitive wanted for the murder of the mayor''s child.', 'assets/agak laen.png', 'upcoming');
+(8, 'agaklaen', 'Agak Laen : Menyala Pantiku', 2026, 179, 'Comedy', 'Comedy, Mystery', 4.9, 'Dipa Andika, Ernest Prakasa', 'Muhadkly Acho', 'Muhadkly Acho', 'Boris Bokir, Indra Jegel, Oki Rengga, Bene Dion', 'Four detectives go undercover in a nursing home to find the fugitive wanted for the murder of the mayor''s child.', 'assets/agak laen.png', 'upcoming', 'QxgqR7yXxdA');
 
 
 
