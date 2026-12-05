@@ -1,112 +1,206 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pilih Jam dan Tanggal</title>
+import { useMemo, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import NotFound from './NotFound.jsx'
+import MovieTitle from '../components/movie/MovieTitle.jsx'
+import Poster from '../components/movie/Poster.jsx'
+import TrailerButton from '../components/movie/TrailerButton.jsx'
+import Notice from '../components/ui/Notice.jsx'
+import { useMovies } from '../context/MoviesContext.jsx'
+import useTitle from '../hooks/useTitle.js'
+import { day, pri, tim } from '../constants/booking.js'
+import { key, lon } from '../utils/format.js'
+import { pas } from '../utils/schedule.js'
+import * as fav from '../services/favoriteStorage.js'
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Hind:wght@300;400;700&family=Josefin+Sans:wght@400;700&display=swap" rel="stylesheet">
+const sty = {
+  dateBase: 'flex h-[100px] w-[100px] flex-col items-center justify-center rounded-lg leading-tight transition',
+  dateIdle: 'cursor-pointer bg-red text-white/75 hover:text-white',
+  dateActive: 'cursor-pointer bg-yellow text-black',
+  dateOff: 'cursor-not-allowed bg-red/40 text-white/40',
+  timeBase: 'h-[44px] w-[100px] rounded-lg border text-[22px] font-light transition',
+  timeIdle: 'cursor-pointer border-black/60 bg-black/60 text-white hover:border-yellow',
+  timeActive: 'cursor-pointer border-yellow bg-yellow text-black',
+  timeOff: 'cursor-not-allowed border-black/30 bg-transparent text-black/40',
+}
 
-  <link rel="stylesheet" href="style.css" />
-  <script defer src="script.js"></script>
-</head>
+const fmt = {
+  mon: new Intl.DateTimeFormat('en-US', { month: 'short' }),
+  wee: new Intl.DateTimeFormat('en-US', { weekday: 'short' }),
+}
 
-<body class="m-0 bg-blue font-['Hind',sans-serif] text-white">
+const inf = [
+  ['Genre Film', 'genre'],
+  ['Producer', 'producer'],
+  ['Director', 'director'],
+  ['Author', 'author'],
+  ['Cast', 'cast'],
+]
 
-  <!-- ===================== HEADER ===================== -->
-  <header class="flex h-[87px] w-full items-center gap-4 bg-red px-4 md:px-14">
-    <a href="Beranda.html" class="text-[32px] font-bold leading-none text-yellow no-underline md:text-[43px]">TIKETAN</a>
+export default function JamDanTanggal() {
+  const { id } = useParams()
+  const nav = useNavigate()
+  const { find, busy } = useMovies()
+  const fil = find(id)
+  useTitle(fil ? `${fil.status === 'soon' ? 'Segera Tayang' : 'Jadwal'} ${fil.title}` : '')
+  const now = useMemo(() => new Date(), [])
+  const dat = useMemo(
+    () => Array.from({ length: day }, (term, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + i)),
+    [now],
+  )
+  const has = (dte) => tim.some((term) => !pas(dte, term, now))
 
-    <div class="mx-auto flex h-[44px] w-full max-w-[688px] items-center gap-3 rounded-2xl bg-white/10 px-3 [box-shadow:0px_6px_15px_0px_rgba(0,0,0,0.25)]">
-      <img src="assets/search.svg" alt="Search" class="h-[29px] w-[29px]" />
-      <input
-        type="search"
-        placeholder="Search movie here"
-        class="w-full border-0 bg-transparent text-[19px] font-light text-yellow outline-none placeholder:text-yellow"
-      />
-    </div>
+  const [sel, setSel] = useState(() => dat.find(has) || null)
+  const [clo, setClo] = useState('')
+  const [lov, setLov] = useState(() => fav.has(id))
+  const [mes, setMes] = useState('')
 
-    <nav class="flex items-center gap-10">
-      <a href="#"><img src="assets/Dashboard.svg" alt="My tickets" class="h-[29px] w-[41px]" /></a>
-      <a href="Login.html"><img src="assets/Profile.svg" alt="Account" class="h-[29px] w-[30px]" /></a>
-    </nav>
-  </header>
+  if (busy) return <Notice bus />
+  if (!fil) return <NotFound mes="Film tidak ditemukan" />
 
-  <main class="px-4 pb-[100px] pt-10 md:px-0 md:pt-[68px]">
+  const soo = fil.status === 'soon'
 
-    <!-- ===================== DETAIL FILM ===================== -->
-    <section class="mx-auto flex w-full max-w-[850px] flex-col gap-6 md:flex-row md:gap-[52px]">
+  const pic = (dte) => {
+    setSel(dte)
+    setClo('')
+    setMes('')
+  }
 
-      <!-- Poster + tombol -->
-      <div class="w-full md:w-[308px] md:shrink-0">
-        <img id="movie-poster" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" class="h-auto w-full rounded-lg object-cover md:h-[437px]" />
-        <div class="mt-1 flex gap-[10px]">
-          <button type="button" class="h-[36px] flex-1 cursor-pointer rounded-lg border-0 bg-yellow text-[20px] font-light text-black transition hover:brightness-95">
-            Watch Trailer
-          </button>
-          <button type="button" aria-label="Add to favorites" class="flex h-[36px] w-[52px] cursor-pointer items-center justify-center rounded-lg border-0 bg-yellow transition hover:brightness-95">
-            <svg viewBox="0 0 24 24" class="h-[24px] w-[24px] fill-red" aria-hidden="true">
-              <path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 2.7 4.5 6.3 4.5c2.1 0 3.9 1.1 5.7 3.2 1.8-2.1 3.6-3.2 5.7-3.2 3.6 0 5.4 3.7 3.9 7.2C19.5 16.4 12 21 12 21z"/>
-            </svg>
-          </button>
-        </div>
-      </div>
+  const con = () => {
+    if (!sel || !clo) {
+      setMes('Pilih jam tayang dulu sebelum lanjut.')
+      return
+    }
+    const nex = new URLSearchParams({ d: key(sel), t: clo })
+    nav(`/film/${id}/kursi?${nex.toString()}`)
+  }
 
-      <!-- Info film -->
-      <div class="min-w-0 flex-1">
-        <div class="flex flex-wrap items-center gap-3">
-          <h1 id="movie-title" class="m-0 font-['Josefin_Sans',sans-serif] text-[56px] font-bold leading-none md:text-[64px]"></h1>
-          <div class="flex items-center gap-2 text-[18px] font-light">
-            <img src="assets/Bintang.svg" alt="Rating" class="h-[23px] w-[24px]" /> <span id="movie-rating"></span>
+  return (
+    <main className="px-4 pt-6 pb-[100px] md:px-0 md:pt-10">
+      <section className="mx-auto flex w-full max-w-[850px] flex-col gap-6 md:flex-row md:gap-[52px]">
+        <div className="w-full md:w-[308px] md:shrink-0">
+          <Poster fil={fil} cls="h-auto w-full rounded-lg object-cover md:h-[437px]" />
+          <div className="mt-1 flex gap-[10px]">
+            <TrailerButton fil={fil} />
+            <button
+              type="button"
+              aria-label={lov ? 'Hapus dari favorit' : 'Tambah ke favorit'}
+              aria-pressed={lov}
+              onClick={() => setLov(fav.tog(id))}
+              className="flex h-[44px] w-[52px] cursor-pointer items-center justify-center rounded-lg bg-yellow transition hover:brightness-95"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className={`h-[24px] w-[24px] stroke-red stroke-2 transition ${lov ? 'fill-red' : 'fill-transparent'}`}
+                aria-hidden="true"
+              >
+                <path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 2.7 4.5 6.3 4.5c2.1 0 3.9 1.1 5.7 3.2 1.8-2.1 3.6-3.2 5.7-3.2 3.6 0 5.4 3.7 3.9 7.2C19.5 16.4 12 21 12 21z" />
+              </svg>
+            </button>
           </div>
         </div>
 
-        <dl class="m-0 mt-2 text-[19px] font-light leading-8">
-          <div class="grid grid-cols-[110px_20px_1fr]"><dt>Genre Film</dt><span aria-hidden="true">:</span><dd id="movie-genre" class="m-0"></dd></div>
-          <div class="grid grid-cols-[110px_20px_1fr]"><dt>Producer</dt><span aria-hidden="true">:</span><dd id="movie-producer" class="m-0"></dd></div>
-          <div class="grid grid-cols-[110px_20px_1fr]"><dt>Director</dt><span aria-hidden="true">:</span><dd id="movie-director" class="m-0"></dd></div>
-          <div class="grid grid-cols-[110px_20px_1fr]"><dt>Author</dt><span aria-hidden="true">:</span><dd id="movie-author" class="m-0"></dd></div>
-          <div class="grid grid-cols-[110px_20px_1fr]"><dt>Cast</dt><span aria-hidden="true">:</span><dd id="movie-cast" class="m-0"></dd></div>
-        </dl>
+        <div className="min-w-0 flex-1">
+          <MovieTitle fil={fil} big="text-[56px] md:text-[64px]" rat="text-[18px]" />
 
-        <h2 class="m-0 mt-10 font-['Josefin_Sans',sans-serif] text-[30px] font-bold leading-tight">Synopsis</h2>
-        <p id="movie-synopsis" class="m-0 max-w-[500px] text-[19px] font-light leading-8"></p>
-      </div>
-    </section>
+          <dl className="mt-2 text-[19px] leading-8 font-light">
+            {inf.map(([lab, fie]) => (
+              <div key={fie} className="grid grid-cols-[110px_20px_1fr]">
+                <dt>{lab}</dt>
+                <span aria-hidden="true">:</span>
+                <dd>{fil[fie]}</dd>
+              </div>
+            ))}
+          </dl>
 
-    <!-- ===================== PILIH TANGGAL ===================== -->
-    <section class="mx-auto mt-10 w-full max-w-[1236px]" aria-label="Pilih tanggal">
-      <div id="date-list" role="group" class="flex flex-wrap justify-center gap-3 md:gap-5"></div>
-    </section>
+          <h2 className="mt-10 font-josefin text-[30px] leading-tight font-bold">Synopsis</h2>
+          <p className="max-w-[500px] text-[19px] leading-8 font-light">{fil.synopsis}</p>
+        </div>
+      </section>
 
-    <!-- ===================== PILIH JAM ===================== -->
-    <section class="mx-auto mt-14 w-full max-w-[1063px] overflow-hidden rounded-lg" aria-label="Pilih jam">
-      <div class="flex h-[55px] items-center bg-yellow px-[13px]">
-        <h2 id="date-label" class="m-0 font-['Josefin_Sans',sans-serif] text-[24px] font-bold text-black md:text-[30px]"></h2>
-      </div>
-      <div class="bg-red px-3 pb-8 pt-3">
-        <p class="m-0 text-[26px] leading-tight">
-          <span class="font-bold">Reguler</span>
-          <span class="ml-3 font-light">Rp 50.000</span>
-        </p>
-        <div id="time-list" role="group" class="mt-1 flex flex-wrap gap-3"></div>
-      </div>
-    </section>
-  </main>
+      {soo ? (
+        <section className="mx-auto mt-14 w-full max-w-[1063px] overflow-hidden rounded-lg" aria-label="Jadwal tayang">
+          <div className="flex h-[55px] items-center bg-yellow px-[13px]">
+            <h2 className="font-josefin text-[24px] font-bold text-black md:text-[30px]">Coming Soon</h2>
+          </div>
+          <div className="bg-red px-3 py-6">
+            <p className="text-[22px] leading-snug font-light">
+              Film ini belum tayang, jadi tiketnya belum bisa dipesan. Jadwal dan kursi akan dibuka saat film mulai
+              tayang.
+            </p>
+          </div>
+        </section>
+      ) : (
+        <>
+          <section className="mx-auto mt-10 w-full max-w-[1236px]" aria-label="Pilih tanggal">
+            <div role="group" className="flex flex-wrap justify-center gap-3 md:gap-5">
+              {dat.map((term) => {
+                const off = !has(term)
+                const act = term === sel
+                return (
+                  <button
+                    key={key(term)}
+                    type="button"
+                    disabled={off}
+                    aria-pressed={act}
+                    onClick={() => pic(term)}
+                    className={`${sty.dateBase} ${off ? sty.dateOff : act ? sty.dateActive : sty.dateIdle}`}
+                  >
+                    <span className="text-[19px] font-light">{fmt.mon.format(term)}</span>
+                    <span className="text-[32px] font-bold">{term.getDate()}</span>
+                    <span className="text-[19px] font-light">{fmt.wee.format(term)}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </section>
 
-  <!-- ===================== FOOTER ===================== -->
- <footer class="grid w-full grid-cols-1 items-center gap-6 bg-red px-4 py-10 md:min-h-[239px] md:grid-cols-2 md:gap-0 md:px-0">
-    <div class="flex justify-center">
-      <a href="Beranda.html" class="text-[56px] font-bold leading-none text-yellow no-underline">TIKETAN</a>
-    </div>
-    <div class="flex flex-col items-center gap-1 md:items-start">
-      <a href="AboutUs.html" class="text-[28px] font-bold text-white no-underline hover:underline">About Us</a>
-      <a href="ContactUs.html" class="text-[28px] font-bold text-white no-underline hover:underline">Contact Us</a>
-      <p class="m-0 text-[22px] font-light">&copy; Tiketan Kelompok CHW2S 2026</p>
-    </div>
-  </footer>
+          <section className="mx-auto mt-14 w-full max-w-[1063px] overflow-hidden rounded-lg" aria-label="Pilih jam">
+            <div className="flex h-[55px] items-center bg-yellow px-[13px]">
+              <h2 className="font-josefin text-[24px] font-bold text-black md:text-[30px]">{sel ? lon(sel) : ''}</h2>
+            </div>
+            <div className="bg-red px-3 pt-3 pb-6">
+              <p className="text-[26px] leading-tight">
+                <span className="font-bold">Reguler</span>
+                <span className="ml-3 font-light">Rp {pri.toLocaleString('id-ID')}</span>
+              </p>
+              <div role="group" className="mt-2 flex flex-wrap gap-3">
+                {tim.map((term) => {
+                  const off = !sel || pas(sel, term, now)
+                  const act = clo === term
+                  return (
+                    <button
+                      key={term}
+                      type="button"
+                      disabled={off}
+                      aria-pressed={act}
+                      onClick={() => {
+                        setClo(term)
+                        setMes('')
+                      }}
+                      className={`${sty.timeBase} ${off ? sty.timeOff : act ? sty.timeActive : sty.timeIdle}`}
+                    >
+                      {term}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </section>
 
-</body>
-</html>
+          <div className="mx-auto mt-6 flex w-full max-w-[1063px] flex-wrap items-center justify-between gap-4">
+            <p role="alert" className="min-h-[28px] text-[18px] font-light text-yellow">
+              {mes}
+            </p>
+            <button
+              type="button"
+              onClick={con}
+              className="h-[44px] w-[180px] cursor-pointer rounded-lg bg-yellow text-[20px] font-light text-black transition hover:brightness-95"
+            >
+              Lanjut
+            </button>
+          </div>
+        </>
+      )}
+    </main>
+  )
+}
