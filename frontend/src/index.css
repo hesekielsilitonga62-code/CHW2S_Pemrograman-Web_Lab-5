@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@theme {
+  --color-red: #5f0808;
+  --color-yellow: #ffc600;
+  --color-white: #ffffff;
+  --color-blue: #020014;
+  --font-josefin: 'Josefin Sans', sans-serif;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-blue);
+    color: var(--color-white);
+    font-family: 'Hind', sans-serif;
+  }
+}
+
+@layer components {
+  .radio-pay {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border: 2px solid #fff;
+    border-radius: 9999px;
+    background: transparent;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .radio-pay:checked {
+    background: #fff;
+  }
+  .radio-pay:focus-visible {
+    outline: 2px solid #ffc600;
+    outline-offset: 2px;
+  }
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-yellow);
+    outline-offset: 2px;
+  }
+}
