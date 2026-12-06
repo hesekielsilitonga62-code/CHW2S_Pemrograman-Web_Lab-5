@@ -7,9 +7,8 @@ import TrailerButton from '../components/movie/TrailerButton.jsx'
 import Notice from '../components/ui/Notice.jsx'
 import { useMovies } from '../context/MoviesContext.jsx'
 import useTitle from '../hooks/useTitle.js'
-import { day, pri, tim } from '../constants/booking.js'
-import { key, lon } from '../utils/format.js'
-import { pas } from '../utils/schedule.js'
+import useFetch from '../hooks/useFetch.js'
+import { key, lon, par, rup } from '../utils/format.js'
 import * as fav from '../services/favoriteStorage.js'
 
 const sty = {
@@ -17,7 +16,7 @@ const sty = {
   dateIdle: 'cursor-pointer bg-red text-white/75 hover:text-white',
   dateActive: 'cursor-pointer bg-yellow text-black',
   dateOff: 'cursor-not-allowed bg-red/40 text-white/40',
-  timeBase: 'h-[44px] w-[100px] rounded-lg border text-[22px] font-light transition',
+  timeBase: 'flex min-h-[60px] min-w-[130px] flex-col items-center justify-center rounded-lg border px-3 py-1 leading-tight transition',
   timeIdle: 'cursor-pointer border-black/60 bg-black/60 text-white hover:border-yellow',
   timeActive: 'cursor-pointer border-yellow bg-yellow text-black',
   timeOff: 'cursor-not-allowed border-black/30 bg-transparent text-black/40',
@@ -42,25 +41,24 @@ export default function JamDanTanggal() {
   const { find, busy } = useMovies()
   const fil = find(id)
   useTitle(fil ? `${fil.status === 'soon' ? 'Segera Tayang' : 'Jadwal'} ${fil.title}` : '')
-  const now = useMemo(() => new Date(), [])
-  const dat = useMemo(
-    () => Array.from({ length: day }, (term, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + i)),
-    [now],
-  )
-  const has = (dte) => tim.some((term) => !pas(dte, term, now))
+  const soo = fil?.status === 'soon'
+  const { dat, err, bus, retry } = useFetch(fil && !soo ? `/movies/${encodeURIComponent(id)}/showtimes` : null)
+  const sho = useMemo(() => dat?.showtimes || [], [dat])
+  const dts = useMemo(() => [...new Set(sho.map((term) => term.date))].map(par).filter(Boolean), [sho])
 
-  const [sel, setSel] = useState(() => dat.find(has) || null)
+  const [pik, setPik] = useState(null)
   const [clo, setClo] = useState('')
   const [lov, setLov] = useState(() => fav.has(id))
   const [mes, setMes] = useState('')
+  const sel = dts.find((term) => key(term) === pik) || dts[0] || null
+  const slo = sel ? sho.filter((term) => term.date === key(sel)) : []
 
   if (busy) return <Notice bus />
   if (!fil) return <NotFound mes="Film tidak ditemukan" />
 
-  const soo = fil.status === 'soon'
 
   const pic = (dte) => {
-    setSel(dte)
+    setPik(key(dte))
     setClo('')
     setMes('')
   }
@@ -132,18 +130,22 @@ export default function JamDanTanggal() {
       ) : (
         <>
           <section className="mx-auto mt-10 w-full max-w-[1236px]" aria-label="Pilih tanggal">
+            <Notice bus={bus} err={err} retry={retry} cls="mt-2" />
+            {!bus && !err && dts.length === 0 && (
+              <p role="status" className="text-center text-[20px] font-light text-white/80">
+                Belum ada jadwal tayang untuk film ini. Silakan cek lagi nanti.
+              </p>
+            )}
             <div role="group" className="flex flex-wrap justify-center gap-3 md:gap-5">
-              {dat.map((term) => {
-                const off = !has(term)
-                const act = term === sel
+              {dts.map((term) => {
+                const act = sel && key(term) === key(sel)
                 return (
                   <button
                     key={key(term)}
                     type="button"
-                    disabled={off}
                     aria-pressed={act}
                     onClick={() => pic(term)}
-                    className={`${sty.dateBase} ${off ? sty.dateOff : act ? sty.dateActive : sty.dateIdle}`}
+                    className={`${sty.dateBase} ${act ? sty.dateActive : sty.dateIdle}`}
                   >
                     <span className="text-[19px] font-light">{fmt.mon.format(term)}</span>
                     <span className="text-[32px] font-bold">{term.getDate()}</span>
@@ -161,25 +163,26 @@ export default function JamDanTanggal() {
             <div className="bg-red px-3 pt-3 pb-6">
               <p className="text-[26px] leading-tight">
                 <span className="font-bold">Reguler</span>
-                <span className="ml-3 font-light">Rp {pri.toLocaleString('id-ID')}</span>
+                {slo[0] && <span className="ml-3 text-[19px] font-light">{slo[0].cinema}</span>}
               </p>
               <div role="group" className="mt-2 flex flex-wrap gap-3">
-                {tim.map((term) => {
-                  const off = !sel || pas(sel, term, now)
-                  const act = clo === term
+                {slo.map((term) => {
+                  const act = clo === term.time
                   return (
                     <button
-                      key={term}
+                      key={term.time}
                       type="button"
-                      disabled={off}
                       aria-pressed={act}
                       onClick={() => {
-                        setClo(term)
+                        setClo(term.time)
                         setMes('')
                       }}
-                      className={`${sty.timeBase} ${off ? sty.timeOff : act ? sty.timeActive : sty.timeIdle}`}
+                      className={`${sty.timeBase} ${act ? sty.timeActive : sty.timeIdle}`}
                     >
-                      {term}
+                      <span className="text-[22px] font-light">{term.time}</span>
+                      <span className="text-[13px] font-light">
+                        {term.studio} &middot; {rup(term.price)}
+                      </span>
                     </button>
                   )
                 })}

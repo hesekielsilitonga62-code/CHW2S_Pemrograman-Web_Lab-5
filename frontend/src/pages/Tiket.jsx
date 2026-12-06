@@ -8,7 +8,6 @@ import Notice from '../components/ui/Notice.jsx'
 import { useMovies } from '../context/MoviesContext.jsx'
 import useFetch from '../hooks/useFetch.js'
 import useTitle from '../hooks/useTitle.js'
-import { ven } from '../constants/booking.js'
 import { lon, par, rup, stu } from '../utils/format.js'
 import { sta } from '../utils/schedule.js'
 
@@ -38,11 +37,16 @@ export default function Tiket() {
         <div className="flex min-w-0 flex-1 flex-col">
           <MovieTitle fil={fil} />
 
-          <p className="mt-2 text-[17px] leading-tight font-light">{ven}</p>
+          <p className="mt-2 text-[17px] leading-tight font-light">
+            {tik.cinema}, {tik.studio}
+          </p>
           <p className="text-[17px] leading-tight font-light">
             {dte ? lon(dte) : tik.date}, {tik.time}
           </p>
-          <p className="text-[17px] leading-tight font-bold text-yellow">Status: {stu[tik.status]}</p>
+          <p className="text-[17px] leading-tight font-light">Kode booking: {tik.id}</p>
+          <p className="text-[17px] leading-tight font-bold text-yellow">
+            Status: {tik.validatedAt ? 'Sudah digunakan' : stu[tik.status]}
+          </p>
 
           <section className="mt-4 rounded-lg bg-red px-3 py-2">
             <h2 className="font-josefin text-[24px] leading-tight font-normal">Detail Transaksi</h2>

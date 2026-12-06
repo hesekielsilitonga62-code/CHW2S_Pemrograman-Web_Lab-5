@@ -39,6 +39,11 @@ export default function Header() {
       </form>
 
       <nav className="flex items-center gap-5 sm:gap-10">
+        {user?.role === 'admin' && (
+          <Link to="/admin" className="flex min-h-[44px] items-center text-[19px] font-light text-yellow hover:underline">
+            Admin
+          </Link>
+        )}
         <Link to="/dashboard" className="flex min-h-[44px] items-center">
           <img src={das} alt="Tiket saya" className="h-[29px] w-[41px]" />
         </Link>

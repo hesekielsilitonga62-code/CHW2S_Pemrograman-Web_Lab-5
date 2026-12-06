@@ -12,3 +12,6 @@ export const need = async (req, res, nex) => {
   req.token = tok
   nex()
 }
+
+export const adm = (req, res, nex) =>
+  req.user?.role === 'admin' ? nex() : fail(res, 403, 'Hanya admin yang boleh mengakses fitur ini.')

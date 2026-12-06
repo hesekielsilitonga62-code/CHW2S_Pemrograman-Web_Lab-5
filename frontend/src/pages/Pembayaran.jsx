@@ -7,7 +7,8 @@ import Notice from '../components/ui/Notice.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useMovies } from '../context/MoviesContext.jsx'
 import useTitle from '../hooks/useTitle.js'
-import { fee, opt, pri, ven } from '../constants/booking.js'
+import useFetch from '../hooks/useFetch.js'
+import { fee, opt } from '../constants/booking.js'
 import { api } from '../services/api.js'
 import { sea, tot } from '../utils/booking.js'
 import { val } from '../utils/schedule.js'
@@ -25,6 +26,11 @@ export default function Pembayaran() {
   const [bus, setBus] = useState(false)
   const fil = find(id)
   useTitle(fil ? `Pembayaran ${fil.title}` : '')
+  const tgl = que.get('d') || ''
+  const jam = que.get('t') || ''
+  const jad = useFetch(fil && fil.status === 'now' && tgl && jam ? `/tickets/taken?movieId=${encodeURIComponent(id)}&date=${tgl}&time=${jam}` : null)
+  const pri = jad.dat?.price || 0
+  const ven = jad.dat ? `${jad.dat.cinema}, ${jad.dat.studio}` : jad.bus ? 'Memuat jadwal...' : '-'
 
   if (mbs) return <Notice bus />
   if (!fil) return <NotFound mes="Film tidak ditemukan" />
@@ -35,9 +41,9 @@ export default function Pembayaran() {
   const dte = par(que.get('d'))
   const hou = que.get('t') || ''
   const cnt = qty > 0 ? 1 : 0
-  const sum = tot(qty)
+  const sum = tot(qty, pri)
   const sok = val(dte, hou)
-  const dis = qty === 0 || !sok
+  const dis = qty === 0 || !sok || !pri
   const sch = sok ? `${lon(dte)}, ${hou}` : '-'
   const bac = `/film/${id}/kursi?d=${que.get('d')}&t=${hou}`
 
@@ -140,7 +146,7 @@ export default function Pembayaran() {
         <p role="status" className="mt-3 text-center text-[17px] font-light text-yellow">
           {qty === 0
             ? 'Belum ada kursi yang dipilih. Kembali dan pilih kursi dulu.'
-            : 'Jadwal tidak valid atau sudah lewat. Kembali dan pilih jadwal lagi.'}
+            : jad.err || (!sok ? 'Jadwal tidak valid atau sudah lewat. Kembali dan pilih jadwal lagi.' : 'Memuat harga tiket...')}
         </p>
       )}
       {err && (

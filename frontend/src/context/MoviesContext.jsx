@@ -18,7 +18,7 @@ const nor = (row) => ({
   cast: row.cast,
   synopsis: row.synopsis,
   trailer: row.trailer || '',
-  poster: pos[row.id] || null,
+  poster: row.poster || pos[row.id] || null,
 })
 
 export function MoviesProvider({ children }) {

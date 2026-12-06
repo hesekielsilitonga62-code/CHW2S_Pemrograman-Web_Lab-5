@@ -1,36 +1,38 @@
 import { Router } from 'express'
-import { cap, fee, met, pri, sea, tim } from '../constants.js'
+import { fee, met } from '../constants.js'
 import { qry, tra } from '../db.js'
 import { need } from '../middleware/need.js'
 import { fail, HttpError } from '../utils/http.js'
-import { par, sta, val } from '../utils/schedule.js'
-
-const cmp = (a, b) => (a[0] === b[0] ? Number(a.slice(1)) - Number(b.slice(1)) : a[0] < b[0] ? -1 : 1)
+import { cmp, layoutOf } from '../utils/layout.js'
+import { clk, par, sta, val } from '../utils/schedule.js'
 
 const sel = `
 SELECT t.booking_code AS id, m.movie_slug AS "movieId", array_agg(s.seat_code) AS seats,
   to_char(st.show_date, 'YYYY-MM-DD') AS date, st.show_time AS time, t.payment_method AS method,
   t.ticket_price AS "ticketPrice", t.service_fee AS "serviceFee", t.total_amount AS total,
-  t.status, t.created_at AS "createdAt"
+  t.status, t.created_at AS "createdAt", c.name AS cinema, sd.name AS studio, t.validated_at AS "validatedAt"
 FROM transactions t
 JOIN showtimes st ON st.showtime_id = t.showtime_id
 JOIN movies m ON m.movie_id = st.movie_id
+JOIN studios sd ON sd.studio_id = st.studio_id
+JOIN cinemas c ON c.cinema_id = sd.cinema_id
 JOIN transaction_seats s ON s.transaction_id = t.transaction_id
 WHERE t.user_id = $1`
 
-const grp = ' GROUP BY t.transaction_id, m.movie_slug, st.show_date, st.show_time'
+const grp = ' GROUP BY t.transaction_id, m.movie_slug, st.show_date, st.show_time, sd.studio_id, c.cinema_id'
 
 const fix = (row) => ({ ...row, seats: [...row.seats].sort(cmp) })
 
 const SHO = `
-SELECT st.showtime_id, st.ticket_price FROM showtimes st
+SELECT st.showtime_id, st.studio_id, st.ticket_price, sd.name AS studio, c.name AS cinema,
+  sd.row_count, sd.seats_per_row, sd.aisle_after
+FROM showtimes st
 JOIN movies m ON m.movie_id = st.movie_id
+JOIN studios sd ON sd.studio_id = st.studio_id
+JOIN cinemas c ON c.cinema_id = sd.cinema_id
 WHERE m.movie_slug = $1 AND st.show_date = $2 AND st.show_time = $3`
 
-const NEW = `
-INSERT INTO showtimes (movie_id, show_date, show_time, ticket_price)
-VALUES ((SELECT movie_id FROM movies WHERE movie_slug = $1), $2, $3, $4)
-RETURNING showtime_id, ticket_price`
+const OFF = 'SELECT seat_code FROM studio_seats WHERE studio_id = $1 AND NOT is_active'
 
 const TAK = `
 SELECT s.seat_code FROM transaction_seats s
@@ -47,12 +49,20 @@ export default () => {
 
   rou.get('/taken', async (req, res) => {
     const { movieId, date, time } = req.query
-    if (typeof movieId !== 'string' || !tim.includes(time) || !par(date)) {
+    if (typeof movieId !== 'string' || typeof time !== 'string' || !clk(time) || !par(date)) {
       return fail(res, 400, 'movieId, date (YYYY-MM-DD), dan time wajib valid.')
     }
     const [sho] = await qry(SHO, [movieId, date, time])
-    const rows = sho ? await qry(TAK, [sho.showtime_id]) : []
-    res.json({ seats: rows.map((term) => term.seat_code).sort(cmp) })
+    if (!sho) return fail(res, 404, 'Jadwal tayang tidak tersedia.')
+    const taken = await qry(TAK, [sho.showtime_id])
+    const off = (await qry(OFF, [sho.studio_id])).map((term) => term.seat_code)
+    res.json({
+      seats: taken.map((term) => term.seat_code).sort(cmp),
+      price: sho.ticket_price,
+      cinema: sho.cinema,
+      studio: sho.studio,
+      layout: layoutOf(sho, off),
+    })
   })
 
   rou.use(need)
@@ -73,8 +83,9 @@ export default () => {
     const seats = Array.isArray(req.body.seats) ? [...new Set(req.body.seats)] : []
     if (typeof movieId !== 'string') return fail(res, 400, 'Film tidak ditemukan.')
     if (!met.includes(method)) return fail(res, 400, 'Metode pembayaran tidak valid.')
-    if (seats.length < 1 || !seats.every((term) => sea.test(term))) return fail(res, 400, 'Kursi tidak valid.')
-    if (seats.length > cap) return fail(res, 400, 'Jumlah kursi melebihi kapasitas studio.')
+    if (seats.length < 1 || seats.length > 30 || !seats.every((term) => typeof term === 'string' && term.length <= 5)) {
+      return fail(res, 400, 'Kursi tidak valid.')
+    }
     if (!val(date, time)) return fail(res, 400, 'Jadwal tidak valid atau sudah lewat.')
 
     const cod = await tra(async (cli) => {
@@ -83,12 +94,15 @@ export default () => {
       if (mvi.status !== 'now_showing') throw new HttpError(400, 'Film ini belum tayang, tiket belum bisa dipesan.')
 
       await qry('SELECT pg_advisory_xact_lock(hashtext($1))', [`${movieId}|${date}|${time}`], cli)
-      let [sho] = await qry(SHO, [movieId, date, time], cli)
-      if (!sho) [sho] = await qry(NEW, [movieId, date, time, pri], cli)
+      const [sho] = await qry(SHO, [movieId, date, time], cli)
+      if (!sho) throw new HttpError(400, 'Jadwal tayang tidak tersedia.')
+
+      const ok = await qry('SELECT seat_code FROM studio_seats WHERE studio_id = $1 AND is_active AND seat_code = ANY($2::text[])', [sho.studio_id, seats], cli)
+      if (ok.length !== seats.length) throw new HttpError(400, 'Kursi tidak valid atau tidak tersedia di studio ini.')
 
       const bus = (await qry(TAK, [sho.showtime_id], cli)).map((term) => term.seat_code)
-      const con = seats.filter((term) => bus.includes(term))
-      if (con.length) throw new HttpError(409, 'Kursi sudah dipesan orang lain.', { taken: con.sort(cmp) })
+      const dup = seats.filter((term) => bus.includes(term))
+      if (dup.length) throw new HttpError(409, 'Kursi sudah dipesan orang lain.', { taken: dup.sort(cmp) })
 
       const [{ nex }] = await qry("SELECT nextval(pg_get_serial_sequence('transactions', 'transaction_id')) AS nex", [], cli)
       const now = new Date()
